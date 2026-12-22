@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إحصائيات جمعية MAHAD</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f3f6f4; }
+    .tab-active { background-color: rgba(255,255,255,0.2); border-bottom: 3px solid #ffffff; font-weight: 700; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+  <!-- الهيدر -->
+  <header class="bg-emerald-800 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-emerald-600 p-2.5 rounded-xl text-2xl">🤝</div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold">جمعية MAHAD الخيرية</h1>
+          <p class="text-emerald-100 text-xs md:text-sm">نظام الإحصائيات وإدارة المستفيدين والدعم</p>
+        </div>
+      </div>
+      <div id="dbStatus" class="text-xs px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-100 border border-amber-300/30">
+        ● جاري الاتصال بقاعدة البيانات...
+      </div>
+    </div>
+
+    <!-- شريط التنقل -->
+    <nav class="bg-emerald-900/60">
+      <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn tab-active px-4 py-3 text-sm whitespace-nowrap hover:bg-white/10 transition">📊 لوحة الإحصائيات</button>
+        <button onclick="switchTab('beneficiaries')" id="tab-beneficiaries" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:bg-white/10 transition">👥 المستفيدون</button>
+        <button onclick="switchTab('supports')" id="tab-supports" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:bg-white/10 transition">🎁 تقديم وسجل الدعم</button>
+        <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:bg-white/10 transition">📑 التقارير والبحث</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- 1. لوحة الإحصائيات -->
+    <section id="section-dashboard" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">لوحة الإحصائيات العامة</h2>
+          <p class="text-sm text-slate-500">ملخص فوري لبيانات المستفيدين وعمليات الدعم المالي والعيني</p>
+        </div>
+        <div class="flex gap-2 no-print">
+          <button onclick="switchTab('beneficiaries')" class="bg-white border border-emerald-700 text-emerald-800 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-50">+ إضافة مستفيد</button>
+          <button onclick="switchTab('supports')" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-800">+ تسجيل دعم جديد</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500 font-semibold">إجمالي المستفيدين</p>
+            <p id="stat-beneficiaries" class="text-2xl font-extrabold mt-1 text-slate-800">0</p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl">👥</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500 font-semibold">إجمالي عمليات الدعم</p>
+            <p id="stat-supports-count" class="text-2xl font-extrabold mt-1 text-slate-800">0</p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl">🤲</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500 font-semibold">إجمالي المبالغ المصروفة</p>
+            <p class="text-xl font-extrabold mt-1 text-slate-800"><span id="stat-total-amount">0</span> <span class="text-xs font-normal text-slate-500">ريال</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl">💰</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500 font-semibold">إجمالي العدد العيني (سلال/كسوة)</p>
+            <p class="text-xl font-extrabold mt-1 text-slate-800"><span id="stat-total-qty">0</span> <span class="text-xs font-normal text-slate-500 whitespace-nowrap">قطعة/سلة</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-2xl">📦</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+          <h3 class="font-bold text-slate-700 mb-4">توزيع المستفيدين حسب الحالة</h3>
+          <div class="h-64"><canvas id="statusChart"></canvas></div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+          <h3 class="font-bold text-slate-700 mb-4">عدد عمليات الدعم حسب النوع</h3>
+          <div class="h-64"><canvas id="supportChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. المستفيدون -->
+    <section id="section-beneficiaries" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <h2 class="text-lg font-bold mb-4" id="benFormTitle">إضافة مستفيد جديد</h2>
+        <form id="beneficiaryForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <input type="hidden" id="editBenId" />
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المستفيد *</label>
+            <input type="text" id="benName" required placeholder="أدخل الاسم الرباعي" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">الحالة الاجتماعية *</label>
+            <select id="benStatus" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+              <option value="فقير">فقير</option>
+              <option value="أرملة">أرملة</option>
+              <option value="مطلقة">مطلقة</option>
+              <option value="معلقة">معلقة</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" id="saveBenBtn" class="flex-1 bg-emerald-700 text-white py-2 px-4 rounded-lg text-sm font-bold hover:bg-emerald-800 transition">حفظ المستفيد</button>
+            <button type="button" id="cancelBenEdit" onclick="resetBenForm()" class="hidden bg-slate-200 text-slate-700 py-2 px-3 rounded-lg text-sm font-bold hover:bg-slate-300">إلغاء</button>
+          </div>
+        </form>
+
+        <!-- رفع ملف Excel -->
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-700">استيراد المستفيدين من ملف Excel</h3>
+            <p class="text-xs text-slate-500">الأعمدة المطلوبة في الملف: <b>الاسم</b> | <b>الحالة</b></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadTemplate()" class="bg-slate-100 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold hover:bg-slate-200">⬇️ تحميل نموذج إكسل</button>
+            <label class="cursor-pointer bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-700">
+              📤 رفع ملف Excel / CSV
+              <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- جدول المستفيدين -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="font-bold text-slate-700">قائمة المستفيدين (<span id="benCountBadge">0</span>)</h3>
+          <input type="text" id="searchBenInput" oninput="renderBeneficiaries()" placeholder="بحث بالاسم أو الحالة..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-full sm:w-64 outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b">
+                <th class="p-3">#</th>
+                <th class="p-3">اسم المستفيد</th>
+                <th class="p-3">الحالة</th>
+                <th class="p-3">عدد الدعومات</th>
+                <th class="p-3 text-center no-print">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="beneficiariesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. تقديم وسجل الدعم -->
+    <section id="section-supports" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <h2 class="text-lg font-bold mb-4" id="supFormTitle">تسجيل دعم جديد لمستفيد</h2>
+        <form id="supportForm" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+          <input type="hidden" id="editSupId" />
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">اختر المستفيد *</label>
+            <select id="supBeneficiary" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">نوع الدعم *</label>
+            <select id="supType" required onchange="toggleSupportField()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+              <option value="تفريج كرب">تفريج كرب</option>
+              <option value="سداد ايجار">سداد ايجار</option>
+              <option value="سداد فاتورة كهرباء">سداد فاتورة كهرباء</option>
+              <option value="سداد فاتورة ماء">سداد فاتورة ماء</option>
+              <option value="دعم علاج">دعم علاج</option>
+              <option value="سلة غذائية">سلة غذائية</option>
+              <option value="كسوة شتاء">كسوة شتاء</option>
+              <option value="كسوة عيد">كسوة عيد</option>
+              <option value="لحوم">لحوم</option>
+              <option value="كفالة">كفالة</option>
+              <option value="ترميم">ترميم</option>
+              <option value="تأثيث">تأثيث</option>
+            </select>
+          </div>
+          <div>
+            <label id="supValueLabel" class="block text-xs font-semibold text-slate-600 mb-1">المبلغ (ريال) *</label>
+            <input type="number" id="supValue" min="1" step="any" required placeholder="أدخل المبلغ" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">تاريخ الدعم *</label>
+            <input type="date" id="supDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div class="md:col-span-5 flex gap-2 justify-end">
+            <button type="button" id="cancelSupEdit" onclick="resetSupForm()" class="hidden bg-slate-200 text-slate-700 py-2 px-4 rounded-lg text-sm font-bold hover:bg-slate-300">إلغاء التعديل</button>
+            <button type="submit" id="saveSupBtn" class="bg-emerald-700 text-white py-2 px-6 rounded-lg text-sm font-bold hover:bg-emerald-800 transition">حفظ عملية الدعم</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- جدول سجل الدعم -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="font-bold text-slate-700">سجل عمليات الدعم (<span id="supCountBadge">0</span>)</h3>
+          <input type="text" id="searchSupInput" oninput="renderSupports()" placeholder="بحث باسم المستفيد أو نوع الدعم..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-full sm:w-64 outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b">
+                <th class="p-3">#</th>
+                <th class="p-3">المستفيد</th>
+                <th class="p-3">نوع الدعم</th>
+                <th class="p-3">القيمة (مبلغ / عدد)</th>
+                <th class="p-3">التاريخ</th>
+                <th class="p-3 text-center no-print">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="supportsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. التقارير والبحث -->
+    <section id="section-reports" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-bold">التقارير والبحث المتقدم</h2>
+          <div class="flex gap-2 no-print">
+            <button onclick="exportReportExcel()" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-emerald-800">📥 تصدير Excel</button>
+            <button onclick="window.print()" class="bg-slate-700 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800">🖨️ طباعة</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">البحث حسب نوع الدعم</label>
+            <select id="reportSupportFilter" onchange="renderReports()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="">-- عرض كل الدعومات (تقرير حسب المستفيد) --</option>
+              <option value="تفريج كرب">تفريج كرب</option>
+              <option value="سداد ايجار">سداد ايجار</option>
+              <option value="سداد فاتورة كهرباء">سداد فاتورة كهرباء</option>
+              <option value="سداد فاتورة ماء">سداد فاتورة ماء</option>
+              <option value="دعم علاج">دعم علاج</option>
+              <option value="سلة غذائية">سلة غذائية</option>
+              <option value="كسوة شتاء">كسوة شتاء</option>
+              <option value="كسوة عيد">كسوة عيد</option>
+              <option value="لحوم">لحوم</option>
+              <option value="كفالة">كفالة</option>
+              <option value="ترميم">ترميم</option>
+              <option value="تأثيث">تأثيث</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">البحث باسم المستفيد</label>
+            <input type="text" id="reportNameFilter" oninput="renderReports()" placeholder="اكتب جزءاً من اسم المستفيد..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <h3 id="reportTitle" class="font-bold text-slate-700 mb-4">تقرير المستفيدين وعدد الدعومات</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right border-collapse">
+            <thead id="reportTableHead"></thead>
+            <tbody id="reportTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- إشعار سريع -->
+  <div id="toast" class="fixed bottom-5 left-5 bg-slate-900 text-white px-5 py-3 rounded-xl text-sm shadow-lg hidden z-50 no-print"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCgVgjY9-jPkKxR0On4CQv5Cu64ddJmPK4",
+      authDomain: "mahad-5f1a7.firebaseapp.com",
+      projectId: "mahad-5f1a7",
+      storageBucket: "mahad-5f1a7.firebasestorage.app",
+      messagingSenderId: "883720836421",
+      appId: "1:883720836421:web:0562685eee350e4374da2c",
+      measurementId: "G-HMKYMDNGRM"
+    };
+
+    const ITEM_BASED_TYPES = ["سلة غذائية", "كسوة شتاء", "كسوة عيد"];
+    let db = null;
+    let useFirebase = false;
+
+    let beneficiaries = JSON.parse(localStorage.getItem('mahad_beneficiaries') || '[]');
+    let supports = JSON.parse(localStorage.getItem('mahad_supports') || '[]');
+    let statusChartInstance = null;
+    let supportChartInstance = null;
+
+    function saveLocal() {
+      localStorage.setItem('mahad_beneficiaries', JSON.stringify(beneficiaries));
+      localStorage.setItem('mahad_supports', JSON.stringify(supports));
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `fixed bottom-5 left-5 px-5 py-3 rounded-xl text-sm shadow-lg z-50 no-print ${isError ? 'bg-red-600 text-white' : 'bg-emerald-800 text-white'}`;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    async function initFirebase() {
+      const badge = document.getElementById('dbStatus');
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        const benSnap = await getDocs(collection(db, "beneficiaries"));
+        const supSnap = await getDocs(collection(db, "supports"));
+        beneficiaries = benSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        supports = supSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        useFirebase = true;
+        saveLocal();
+        badge.textContent = "● متصل بقاعدة البيانات (Firebase)";
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/40";
+      } catch (err) {
+        useFirebase = false;
+        badge.textContent = "● وضع الحفظ المحلي (جاهز للعمل)";
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-blue-400/20 text-blue-100 border border-blue-300/40";
+        console.warn("Firebase fallback to localStorage:", err);
+      }
+      refreshAll();
+    }
+
+    window.switchTab = function(tab) {
+      ['dashboard', 'beneficiaries', 'supports', 'reports'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+      });
+      if (tab === 'dashboard') renderCharts();
+      if (tab === 'reports') renderReports();
+    };
+
+    window.toggleSupportField = function() {
+      const type = document.getElementById('supType').value;
+      const isItem = ITEM_BASED_TYPES.includes(type);
+      document.getElementById('supValueLabel').textContent = isItem ? 'العدد (سلة/قطعة) *' : 'المبلغ (ريال) *';
+      document.getElementById('supValue').placeholder = isItem ? 'أدخل العدد' : 'أدخل المبلغ';
+    };
+
+    // إضافة / تعديل مستفيد
+    document.getElementById('beneficiaryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editBenId').value;
+      const name = document.getElementById('benName').value.trim();
+      const status = document.getElementById('benStatus').value;
+      if (!name) return;
+
+      if (id) {
+        const idx = beneficiaries.findIndex(b => b.id === id);
+        if (idx > -1) beneficiaries[idx] = { ...beneficiaries[idx], name, status };
+        if (useFirebase) { try { await updateDoc(doc(db, "beneficiaries", id), { name, status }); } catch {} }
+        showToast("تم تعديل بيانات المستفيد بنجاح");
+      } else {
+        let newId = 'local_' + Date.now();
+        if (useFirebase) {
+          try {
+            const ref = await addDoc(collection(db, "beneficiaries"), { name, status, createdAt: new Date().toISOString() });
+            newId = ref.id;
+          } catch {}
+        }
+        beneficiaries.unshift({ id: newId, name, status });
+        showToast("تم حفظ المستفيد بنجاح");
+      }
+      saveLocal();
+      resetBenForm();
+      refreshAll();
+    });
+
+    window.editBeneficiary = function(id) {
+      const b = beneficiaries.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('editBenId').value = b.id;
+      document.getElementById('benName').value = b.name;
+      document.getElementById('benStatus').value = b.status;
+      document.getElementById('benFormTitle').textContent = "تعديل بيانات المستفيد";
+      document.getElementById('saveBenBtn').textContent = "تحديث البيانات";
+      document.getElementById('cancelBenEdit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.resetBenForm = function() {
+      document.getElementById('beneficiaryForm').reset();
+      document.getElementById('editBenId').value = '';
+      document.getElementById('benFormTitle').textContent = "إضافة مستفيد جديد";
+      document.getElementById('saveBenBtn').textContent = "حفظ المستفيد";
+      document.getElementById('cancelBenEdit').classList.add('hidden');
+    };
+
+    window.deleteBeneficiary = async function(id) {
+      if (!confirm("هل أنت متأكد من حذف هذا المستفيد؟")) return;
+      beneficiaries = beneficiaries.filter(b => b.id !== id);
+      if (useFirebase) { try { await deleteDoc(doc(db, "beneficiaries", id)); } catch {} }
+      saveLocal();
+      showToast("تم حذف المستفيد");
+      refreshAll();
+    };
+
+    // إضافة / تعديل دعم
+    document.getElementById('supportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editSupId').value;
+      const beneficiaryId = document.getElementById('supBeneficiary').value;
+      const ben = beneficiaries.find(b => b.id === beneficiaryId);
+      if (!ben) return showToast("الرجاء اختيار مستفيد أولاً", true);
+
+      const type = document.getElementById('supType').value;
+      const value = Number(document.getElementById('supValue').value);
+      const date = document.getElementById('supDate').value;
+      const isItem = ITEM_BASED_TYPES.includes(type);
+
+      const payload = { beneficiaryId, beneficiaryName: ben.name, type, value, isItem, date };
+
+      if (id) {
+        const idx = supports.findIndex(s => s.id === id);
+        if (idx > -1) supports[idx] = { ...supports[idx], ...payload };
+        if (useFirebase) { try { await updateDoc(doc(db, "supports", id), payload); } catch {} }
+        showToast("تم تعديل سجل الدعم بنجاح");
+      } else {
+        let newId = 'sup_' + Date.now();
+        if (useFirebase) {
+          try {
+            const ref = await addDoc(collection(db, "supports"), payload);
+            newId = ref.id;
+          } catch {}
+        }
+        supports.unshift({ id: newId, ...payload });
+        showToast("تم تسجيل الدعم بنجاح");
+      }
+      saveLocal();
+      resetSupForm();
+      refreshAll();
+    });
+
+    window.editSupport = function(id) {
+      const s = supports.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('editSupId').value = s.id;
+      document.getElementById('supBeneficiary').value = s.beneficiaryId;
+      document.getElementById('supType').value = s.type;
+      toggleSupportField();
+      document.getElementById('supValue').value = s.value;
+      document.getElementById('supDate').value = s.date;
+      document.getElementById('supFormTitle').textContent = "تعديل عملية الدعم";
+      document.getElementById('saveSupBtn').textContent = "تحديث الدعم";
+      document.getElementById('cancelSupEdit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.resetSupForm = function() {
+      document.getElementById('supportForm').reset();
+      document.getElementById('editSupId').value = '';
+      document.getElementById('supDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('supFormTitle').textContent = "تسجيل دعم جديد لمستفيد";
+      document.getElementById('saveSupBtn').textContent = "حفظ عملية الدعم";
+      document.getElementById('cancelSupEdit').classList.add('hidden');
+      toggleSupportField();
+    };
+
+    window.deleteSupport = async function(id) {
+      if (!confirm("هل أنت متأكد من حذف عملية الدعم؟")) return;
+      supports = supports.filter(s => s.id !== id);
+      if (useFirebase) { try { await deleteDoc(doc(db, "supports", id)); } catch {} }
+      saveLocal();
+      showToast("تم حذف عملية الدعم");
+      refreshAll();
+    };
+
+    // استيراد إكسل
+    document.getElementById('excelUpload').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        let count = 0;
+        for (const r of rows) {
+          const name = (r['الاسم'] || r['اسم المستفيد'] || r['name'] || '').toString().trim();
+          const status = (r['الحالة'] || r['status'] || 'فقير').toString().trim();
+          if (!name) continue;
+          let newId = 'imp_' + Date.now() + '_' + count;
+          if (useFirebase) {
+            try {
+              const ref = await addDoc(collection(db, "beneficiaries"), { name, status });
+              newId = ref.id;
+            } catch {}
+          }
+          beneficiaries.unshift({ id: newId, name, status });
+          count++;
+        }
+        saveLocal();
+        refreshAll();
+        showToast(`تم استيراد ${count} مستفيد بنجاح`);
+        e.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    window.downloadTemplate = function() {
+      const ws = XLSX.utils.json_to_sheet([
+        { "الاسم": "أحمد محمد علي", "الحالة": "فقير" },
+        { "الاسم": "فاطمة سالم", "الحالة": "أرملة" }
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "المستفيدين");
+      XLSX.writeFile(wb, "نموذج_المستفيدين.xlsx");
+    };
+
+    // العرض والتحديث
+    function refreshAll() {
+      renderStats();
+      renderBeneficiaries();
+      renderBeneficiaryOptions();
+      renderSupports();
+      renderCharts();
+      renderReports();
+    }
+
+    function renderStats() {
+      document.getElementById('stat-beneficiaries').textContent = beneficiaries.length;
+      document.getElementById('stat-supports-count').textContent = supports.length;
+      const totalAmt = supports.filter(s => !s.isItem).reduce((sum, s) => sum + Number(s.value || 0), 0);
+      const totalQty = supports.filter(s => s.isItem).reduce((sum, s) => sum + Number(s.value || 0), 0);
+      document.getElementById('stat-total-amount').textContent = totalAmt.toLocaleString();
+      document.getElementById('stat-total-qty').textContent = totalQty.toLocaleString();
+    }
+
+    window.renderBeneficiaries = function() {
+      const q = (document.getElementById('searchBenInput').value || '').trim();
+      const filtered = beneficiaries.filter(b => b.name.includes(q) || b.status.includes(q));
+      document.getElementById('benCountBadge').textContent = filtered.length;
+      document.getElementById('beneficiariesTableBody').innerHTML = filtered.map((b, i) => {
+        const sc = supports.filter(s => s.beneficiaryId === b.id).length;
+        return `<tr class="hover:bg-slate-50">
+          <td class="p-3 text-slate-400">${i + 1}</td>
+          <td class="p-3 font-semibold">${b.name}</td>
+          <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">${b.status}</span></td>
+          <td class="p-3 font-bold text-slate-700">${sc}</td>
+          <td class="p-3 text-center no-print space-x-1 space-x-reverse">
+            <button onclick="editBeneficiary('${b.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded text-xs font-bold hover:bg-amber-200">تعديل</button>
+            <button onclick="deleteBeneficiary('${b.id}')" class="px-2.5 py-1 bg-red-100 text-red-700 rounded text-xs font-bold hover:bg-red-200">حذف</button>
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">لا يوجد مستفيدون حالياً</td></tr>`;
+    };
+
+    function renderBeneficiaryOptions() {
+      const sel = document.getElementById('supBeneficiary');
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">-- اختر المستفيد --</option>` +
+        beneficiaries.map(b => `<option value="${b.id}">${b.name} (${b.status})</option>`).join('');
+      sel.value = cur;
+    }
+
+    window.renderSupports = function() {
+      const q = (document.getElementById('searchSupInput').value || '').trim();
+      const filtered = supports.filter(s => (s.beneficiaryName || '').includes(q) || (s.type || '').includes(q));
+      document.getElementById('supCountBadge').textContent = filtered.length;
+      document.getElementById('supportsTableBody').innerHTML = filtered.map((s, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 text-slate-400">${i + 1}</td>
+          <td class="p-3 font-semibold">${s.beneficiaryName}</td>
+          <td class="p-3"><span class="px-2 py-1 rounded text-xs font-semibold bg-blue-50 text-blue-700">${s.type}</span></td>
+          <td class="p-3 font-bold">${s.value} ${s.isItem ? 'قطعة/سلة' : 'ريال'}</td>
+          <td class="p-3 text-slate-600">${s.date}</td>
+          <td class="p-3 text-center no-print space-x-1 space-x-reverse">
+            <button onclick="editSupport('${s.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded text-xs font-bold hover:bg-amber-200">تعديل</button>
+            <button onclick="deleteSupport('${s.id}')" class="px-2.5 py-1 bg-red-100 text-red-700 rounded text-xs font-bold hover:bg-red-200">حذف</button>
+          </td>
+        </tr>`).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد عمليات دعم مسجلة</td></tr>`;
+    };
+
+    window.renderReports = function() {
+      const typeFilter = document.getElementById('reportSupportFilter').value;
+      const nameFilter = (document.getElementById('reportNameFilter').value || '').trim();
+      const head = document.getElementById('reportTableHead');
+      const body = document.getElementById('reportTableBody');
+
+      if (typeFilter) {
+        document.getElementById('reportTitle').textContent = `المستفيدون من دعم: ${typeFilter}`;
+        head.innerHTML = `<tr class="bg-slate-50 text-slate-600 border-b"><th class="p-3">#</th><th class="p-3">المستفيد</th><th class="p-3">القيمة</th><th class="p-3">تاريخ الدعم</th></tr>`;
+        const rows = supports.filter(s => s.type === typeFilter && (s.beneficiaryName || '').includes(nameFilter));
+        body.innerHTML = rows.map((s, i) => `
+          <tr>
+            <td class="p-3">${i + 1}</td>
+            <td class="p-3 font-semibold">${s.beneficiaryName}</td>
+            <td class="p-3 font-bold">${s.value} ${s.isItem ? 'قطعة/سلة' : 'ريال'}</td>
+            <td class="p-3">${s.date}</td>
+          </tr>`).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">لا توجد نتائج مطابقة</td></tr>`;
+      } else {
+        document.getElementById('reportTitle').textContent = `تقرير المستفيدين وعدد الدعومات بالتاريخ`;
+        head.innerHTML = `<tr class="bg-slate-50 text-slate-600 border-b"><th class="p-3">#</th><th class="p-3">المستفيد</th><th class="p-3">الحالة</th><th class="p-3">عدد الدعومات</th><th class="p-3">تفاصيل الدعومات والتواريخ</th></tr>`;
+        const bens = beneficiaries.filter(b => b.name.includes(nameFilter));
+        body.innerHTML = bens.map((b, i) => {
+          const list = supports.filter(s => s.beneficiaryId === b.id);
+          const details = list.map(s => `${s.type} (${s.date})`).join(' • ') || 'لا يوجد';
+          return `<tr>
+            <td class="p-3">${i + 1}</td>
+            <td class="p-3 font-semibold">${b.name}</td>
+            <td class="p-3">${b.status}</td>
+            <td class="p-3 font-bold text-emerald-700">${list.length}</td>
+            <td class="p-3 text-xs text-slate-600">${details}</td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد بيانات</td></tr>`;
+      }
+    };
+
+    window.exportReportExcel = function() {
+      const data = supports.map(s => ({
+        "المستفيد": s.beneficiaryName,
+        "نوع الدعم": s.type,
+        "القيمة": s.value,
+        "الوحدة": s.isItem ? "قطعة/سلة" : "ريال",
+        "التاريخ": s.date
+      }));
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "التقرير");
+      XLSX.writeFile(wb, "تقرير_جمعية_MAHAD.xlsx");
+    };
+
+    function renderCharts() {
+      const statuses = ["فقير", "أرملة", "مطلقة", "معلقة", "أخرى"];
+      const sCounts = statuses.map(st => beneficiaries.filter(b => b.status === st).length);
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: { labels: statuses, datasets: [{ data: sCounts, backgroundColor: ['#059669','#2563eb','#d97706','#7c3aed','#64748b'] }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const typesMap = {};
+      supports.forEach(s => { typesMap[s.type] = (typesMap[s.type] || 0) + 1; });
+      if (supportChartInstance) supportChartInstance.destroy();
+      supportChartInstance = new Chart(document.getElementById('supportChart'), {
+        type: 'bar',
+        data: { labels: Object.keys(typesMap), datasets: [{ label: 'عدد العمليات', data: Object.values(typesMap), backgroundColor: '#047857', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    document.getElementById('supDate').value = new Date().toISOString().split('T')[0];
+    initFirebase();
+  </script>
+</body>
+</html>
