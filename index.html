@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>نظام إحصاءات جمعية MAHAD الخيرية</title>
-  <!-- مكتبة قراءة وتصدير Excel (SheetJS) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -24,7 +23,6 @@
     .container { max-width: 1150px; margin: 0 auto; }
     h1 { text-align: center; color: var(--primary); margin: 0 0 18px; font-size: 1.6rem; }
 
-    /* التبويبات */
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
     .tab-btn {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
@@ -34,7 +32,6 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* البطاقات والإحصاءات */
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .stat-box { background: var(--card); padding: 16px; border-radius: 10px; border-right: 4px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
     .stat-box .label { font-size: 0.9rem; color: var(--muted); }
@@ -46,7 +43,6 @@
     }
     .card h2 { margin: 0 0 14px; font-size: 1.15rem; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
 
-    /* النماذج */
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
     label { display: block; font-size: 0.88rem; margin-bottom: 4px; font-weight: 600; }
     input, select {
@@ -54,7 +50,6 @@
     }
     .hidden { display: none !important; }
 
-    /* الأزرار */
     .btn {
       background: var(--primary); color: #fff; border: none; padding: 9px 16px;
       border-radius: 6px; font-size: 0.92rem; cursor: pointer; font-weight: 600; margin-top: 10px;
@@ -67,15 +62,13 @@
     .btn-secondary { background: #475569; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    /* الجداول */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 600px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 650px; }
     th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
     th { background: #f8fafc; color: #334155; white-space: nowrap; }
     .empty { text-align: center; color: var(--muted); padding: 20px; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; background: #e2e8f0; color: #1e293b; }
 
-    /* إعدادات الطباعة (PDF) */
     @media print {
       body { background: #fff; padding: 0; }
       .no-print, .tabs, .btn, .actions { display: none !important; }
@@ -89,7 +82,6 @@
   <div class="container">
     <h1>نظام إحصاءات جمعية MAHAD الخيرية</h1>
 
-    <!-- شريط التبويبات -->
     <div class="tabs no-print">
       <button class="tab-btn active" data-tab="beneficiaries">المستفيدون والدعم</button>
       <button class="tab-btn" data-tab="needs">احتياجات الأسر</button>
@@ -97,7 +89,6 @@
       <button class="tab-btn" data-tab="import">استيراد من Excel</button>
     </div>
 
-    <!-- ملخص الإحصاءات العام -->
     <div class="stats no-print">
       <div class="stat-box">
         <div class="label">إجمالي المستفيدين</div>
@@ -117,9 +108,8 @@
       </div>
     </div>
 
-    <!-- ==================== تبويب 1: المستفيدون والدعم ==================== -->
+    <!-- تبويب 1: المستفيدون والدعم -->
     <div id="tab-beneficiaries" class="tab-content active">
-      <!-- إضافة/تعديل مستفيد -->
       <div class="card">
         <h2 id="beneficiaryFormTitle">إضافة مستفيد جديد</h2>
         <form id="beneficiaryForm">
@@ -139,13 +129,16 @@
                 <option value="أخرى">أخرى</option>
               </select>
             </div>
+            <div>
+              <label for="beneficiaryDate">تاريخ الإضافة</label>
+              <input type="date" id="beneficiaryDate" required />
+            </div>
           </div>
           <button type="submit" class="btn" id="saveBeneficiaryBtn">حفظ المستفيد</button>
           <button type="button" class="btn btn-secondary hidden" id="cancelEditBeneficiaryBtn">إلغاء التعديل</button>
         </form>
       </div>
 
-      <!-- تسجيل عملية دعم جديدة -->
       <div class="card">
         <h2>تسجيل عملية دعم جديدة</h2>
         <form id="supportForm">
@@ -153,6 +146,10 @@
             <div>
               <label for="supportBeneficiary">اختر المستفيد</label>
               <select id="supportBeneficiary" required></select>
+            </div>
+            <div>
+              <label for="supportDate">تاريخ الدعم</label>
+              <input type="date" id="supportDate" required />
             </div>
             <div>
               <label for="supportType">نوع الدعم (البرنامج)</label>
@@ -187,7 +184,6 @@
         </form>
       </div>
 
-      <!-- قائمة المستفيدين -->
       <div class="card">
         <h2>قائمة المستفيدين</h2>
         <div class="table-wrap">
@@ -197,20 +193,21 @@
                 <th>#</th>
                 <th>الاسم الكامل</th>
                 <th>الحالة الاجتماعية</th>
+                <th>تاريخ الإضافة</th>
                 <th>مرات الدعم</th>
                 <th>إجمالي المبالغ</th>
                 <th>إجراءات</th>
               </tr>
             </thead>
             <tbody id="beneficiariesTableBody">
-              <tr><td colspan="6" class="empty">جاري التحميل...</td></tr>
+              <tr><td colspan="7" class="empty">جاري التحميل...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- ==================== تبويب 2: احتياجات الأسر ==================== -->
+    <!-- تبويب 2: احتياجات الأسر -->
     <div id="tab-needs" class="tab-content">
       <div class="card">
         <h2 id="needFormTitle">تسجيل احتياج أسرة جديد</h2>
@@ -291,11 +288,19 @@
       </div>
     </div>
 
-    <!-- ==================== تبويب 3: التقارير والتصدير ==================== -->
+    <!-- تبويب 3: التقارير والتصدير -->
     <div id="tab-reports" class="tab-content">
       <div class="card no-print">
         <h2>تصفية التقارير</h2>
         <div class="grid">
+          <div>
+            <label for="repYear">السنة (رجوع سريع)</label>
+            <select id="repYear">
+              <option value="">كل السنوات</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
           <div>
             <label for="repFromDate">من تاريخ</label>
             <input type="date" id="repFromDate" />
@@ -360,7 +365,7 @@
       </div>
     </div>
 
-    <!-- ==================== تبويب 4: استيراد من Excel ==================== -->
+    <!-- تبويب 4: استيراد من Excel -->
     <div id="tab-import" class="tab-content">
       <div class="card">
         <h2>رفع جميع المستفيدين من ملف Excel</h2>
@@ -381,7 +386,6 @@
     </div>
   </div>
 
-  <!-- ربط Supabase والمنطق البرمجي -->
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -399,7 +403,24 @@
     let allNeeds = [];
     let currentReportRows = [];
 
-    // التبديل بين التبويبات
+    function todayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function extractDate(row) {
+      return (row?.record_date || row?.created_at || '').slice(0, 10) || '-';
+    }
+
+    function setDefaultDates() {
+      const today = todayISO();
+      const bDate = document.getElementById('beneficiaryDate');
+      const sDate = document.getElementById('supportDate');
+      if (!bDate.value) bDate.value = today;
+      if (!sDate.value) sDate.value = today;
+    }
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -410,7 +431,6 @@
       });
     });
 
-    // التحكم في القوائم الفرعية
     function bindSubtype(mainId, wrapId, subId) {
       const mainEl = document.getElementById(mainId);
       const wrapEl = document.getElementById(wrapId);
@@ -429,7 +449,22 @@
     bindSubtype('supportType', 'supportSubtypeWrap', 'supportSubtype');
     bindSubtype('needType', 'needSubtypeWrap', 'needSubtype');
 
-    // تحميل كل البيانات
+    function populateYearFilter() {
+      const yearSelect = document.getElementById('repYear');
+      const currentVal = yearSelect.value;
+      const years = new Set(['2026', '2027']);
+      allSupports.forEach(s => {
+        const d = extractDate(s);
+        if (d !== '-') years.add(d.slice(0, 4));
+      });
+      const sortedYears = Array.from(years).sort((a, b) => b.localeCompare(a));
+      yearSelect.innerHTML = '<option value="">كل السنوات</option>' +
+        sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (currentVal && sortedYears.includes(currentVal)) {
+        yearSelect.value = currentVal;
+      }
+    }
+
     async function loadAllData() {
       const [bRes, sRes, nRes] = await Promise.all([
         supabase.from('beneficiaries').select('*').order('id', { ascending: false }),
@@ -438,9 +473,11 @@
       ]);
 
       allBeneficiaries = bRes.data || [];
-      allSupports = sRes.data || [];
+      allSupports = (sRes.data || []).sort((a, b) => extractDate(b).localeCompare(extractDate(a)) || b.id - a.id);
       allNeeds = nRes.data || [];
 
+      setDefaultDates();
+      populateYearFilter();
       updateStats();
       fillBeneficiaryDropdowns();
       renderBeneficiariesTable();
@@ -466,7 +503,7 @@
     function renderBeneficiariesTable() {
       const tbody = document.getElementById('beneficiariesTableBody');
       if (allBeneficiaries.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty">لا يوجد مستفيدون مسجلون.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">لا يوجد مستفيدون مسجلون.</td></tr>';
         return;
       }
       tbody.innerHTML = allBeneficiaries.map(b => {
@@ -477,6 +514,7 @@
             <td>${b.id}</td>
             <td>${b.full_name}</td>
             <td><span class="badge">${b.social_status}</span></td>
+            <td>${extractDate(b)}</td>
             <td>${bSupports.length}</td>
             <td>${total.toFixed(2)}</td>
             <td>
@@ -489,17 +527,18 @@
       }).join('');
     }
 
-    // حفظ أو تحديث مستفيد
     document.getElementById('beneficiaryForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('editBeneficiaryId').value;
       const full_name = document.getElementById('beneficiaryName').value.trim();
       const social_status = document.getElementById('beneficiaryStatus').value;
+      const record_date = document.getElementById('beneficiaryDate').value || todayISO();
       if (!full_name) return;
 
+      const payload = { full_name, social_status, record_date };
       const { error } = editId
-        ? await supabase.from('beneficiaries').update({ full_name, social_status }).eq('id', Number(editId))
-        : await supabase.from('beneficiaries').insert([{ full_name, social_status }]);
+        ? await supabase.from('beneficiaries').update(payload).eq('id', Number(editId))
+        : await supabase.from('beneficiaries').insert([payload]);
 
       if (error) return alert('خطأ: ' + error.message);
       resetBeneficiaryForm();
@@ -512,6 +551,7 @@
       document.getElementById('editBeneficiaryId').value = b.id;
       document.getElementById('beneficiaryName').value = b.full_name;
       document.getElementById('beneficiaryStatus').value = b.social_status;
+      document.getElementById('beneficiaryDate').value = extractDate(b) !== '-' ? extractDate(b) : todayISO();
       document.getElementById('beneficiaryFormTitle').textContent = 'تعديل بيانات المستفيد';
       document.getElementById('saveBeneficiaryBtn').textContent = 'تحديث المستفيد';
       document.getElementById('cancelEditBeneficiaryBtn').classList.remove('hidden');
@@ -521,6 +561,7 @@
     function resetBeneficiaryForm() {
       document.getElementById('beneficiaryForm').reset();
       document.getElementById('editBeneficiaryId').value = '';
+      document.getElementById('beneficiaryDate').value = todayISO();
       document.getElementById('beneficiaryFormTitle').textContent = 'إضافة مستفيد جديد';
       document.getElementById('saveBeneficiaryBtn').textContent = 'حفظ المستفيد';
       document.getElementById('cancelEditBeneficiaryBtn').classList.add('hidden');
@@ -534,10 +575,10 @@
       await loadAllData();
     };
 
-    // حفظ دعم جديد
     document.getElementById('supportForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const beneficiary_id = Number(document.getElementById('supportBeneficiary').value);
+      const record_date = document.getElementById('supportDate').value || todayISO();
       const support_type = document.getElementById('supportType').value;
       const support_subtype = document.getElementById('supportSubtypeWrap').classList.contains('hidden')
         ? null : document.getElementById('supportSubtype').value;
@@ -545,16 +586,16 @@
       const notes = document.getElementById('supportNotes').value.trim();
 
       const { error } = await supabase.from('support_records').insert([{
-        beneficiary_id, support_type, support_subtype, amount, notes
+        beneficiary_id, record_date, support_type, support_subtype, amount, notes
       }]);
 
       if (error) return alert('فشل حفظ الدعم: ' + error.message);
       e.target.reset();
+      document.getElementById('supportDate').value = todayISO();
       document.getElementById('supportSubtypeWrap').classList.add('hidden');
       await loadAllData();
     });
 
-    // ==================== احتياجات الأسر (إضافة / تحديث / حذف) ====================
     function renderNeedsTable() {
       const tbody = document.getElementById('needsTableBody');
       if (allNeeds.length === 0) {
@@ -635,25 +676,27 @@
       await loadAllData();
     };
 
-    // ==================== التقارير والتصدير ====================
     function renderReports() {
+      const year = document.getElementById('repYear').value;
       const from = document.getElementById('repFromDate').value;
       const to = document.getElementById('repToDate').value;
       const bId = document.getElementById('repBeneficiary').value;
       const prog = document.getElementById('repProgram').value;
 
       currentReportRows = allSupports.filter(s => {
-        const d = (s.created_at || '').slice(0, 10);
-        if (from && d < from) return false;
-        if (to && d > to) return false;
+        const d = extractDate(s);
+        if (year && !d.startsWith(year + '-')) return false;
+        if (from && d !== '-' && d < from) return false;
+        if (to && d !== '-' && d > to) return false;
         if (bId && String(s.beneficiary_id) !== String(bId)) return false;
         if (prog && s.support_type !== prog) return false;
         return true;
       });
 
       const totalAmt = currentReportRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const yearLabel = year ? `سنة ${year}` : 'كل السنوات';
       document.getElementById('reportSummary').textContent =
-        `عدد العمليات: ${currentReportRows.length} | إجمالي المبالغ: ${totalAmt.toFixed(2)}`;
+        `${yearLabel} | عدد العمليات: ${currentReportRows.length} | إجمالي المبالغ: ${totalAmt.toFixed(2)}`;
 
       const tbody = document.getElementById('reportsTableBody');
       if (currentReportRows.length === 0) {
@@ -664,7 +707,7 @@
       tbody.innerHTML = currentReportRows.map(r => `
         <tr>
           <td>${r.id}</td>
-          <td>${(r.created_at || '').slice(0, 10)}</td>
+          <td>${extractDate(r)}</td>
           <td>${r.beneficiaries?.full_name || '-'}</td>
           <td>${r.beneficiaries?.social_status || '-'}</td>
           <td>${r.support_type}</td>
@@ -674,8 +717,21 @@
         </tr>`).join('');
     }
 
+    document.getElementById('repYear').addEventListener('change', (e) => {
+      const y = e.target.value;
+      if (y) {
+        document.getElementById('repFromDate').value = `${y}-01-01`;
+        document.getElementById('repToDate').value = `${y}-12-31`;
+      } else {
+        document.getElementById('repFromDate').value = '';
+        document.getElementById('repToDate').value = '';
+      }
+      renderReports();
+    });
+
     document.getElementById('applyReportFilterBtn').addEventListener('click', renderReports);
     document.getElementById('resetReportFilterBtn').addEventListener('click', () => {
+      document.getElementById('repYear').value = '';
       document.getElementById('repFromDate').value = '';
       document.getElementById('repToDate').value = '';
       document.getElementById('repBeneficiary').value = '';
@@ -687,7 +743,7 @@
       if (currentReportRows.length === 0) return alert('لا توجد بيانات للتصدير.');
       const exportData = currentReportRows.map(r => ({
         'رقم': r.id,
-        'التاريخ': (r.created_at || '').slice(0, 10),
+        'التاريخ': extractDate(r),
         'اسم المستفيد': r.beneficiaries?.full_name || '',
         'الحالة الاجتماعية': r.beneficiaries?.social_status || '',
         'البرنامج': r.support_type,
@@ -701,7 +757,6 @@
       XLSX.writeFile(wb, 'mahad_support_report.xlsx');
     });
 
-    // ==================== استيراد المستفيدين من Excel ====================
     document.getElementById('uploadExcelBtn').addEventListener('click', async () => {
       const fileInput = document.getElementById('excelFileInput');
       const statusEl = document.getElementById('importStatus');
@@ -715,10 +770,16 @@
         const sheet = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(sheet);
 
+        const today = todayISO();
         const toInsert = rows.map(r => {
           const name = r['الاسم'] || r['الاسم الكامل'] || r['name'] || r['full_name'] || '';
           const st = r['الحالة الاجتماعية'] || r['الحالة'] || r['status'] || r['social_status'] || 'فقير';
-          return { full_name: String(name).trim(), social_status: String(st).trim() || 'فقير' };
+          const dt = r['التاريخ'] || r['date'] || r['record_date'] || today;
+          return {
+            full_name: String(name).trim(),
+            social_status: String(st).trim() || 'فقير',
+            record_date: String(dt).slice(0, 10) || today
+          };
         }).filter(r => r.full_name.length > 0);
 
         if (toInsert.length === 0) {
